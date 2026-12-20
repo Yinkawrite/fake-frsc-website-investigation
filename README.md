@@ -1,36 +1,37 @@
-# Phishing Infrastructure OSINT Toolkit
+# How Scammers Built, Deployed Fake Version of Nigeria's Traffic Agency
 
-A small collection of shell scripts for passively investigating phishing campaign infrastructure — domains, DNS, hosting providers, and certificate history — using only public, open-source data sources. Built and used during an investigation into a phishing campaign impersonating Nigeria's Federal Road Safety Corps (FRSC), which was also found to share infrastructure with campaigns impersonating a European parking company and a South African traffic-fine service.
+**Investigation:** [How scammers built, deployed fake version of Nigeria's traffic agency — Economy Post](https://economypost.ng/technology/how-scammers-built-deployed-fake-version-of-nigerias-traffic-agency/2026/11/13/)
 
-## What this toolkit does
+This repository contains the Bash scripts and technical documentation used to support an open-source intelligence (OSINT) investigation into fraudulent websites impersonating Nigeria's Federal Road Safety Corps (FRSC).
 
-Given a suspicious domain name, these scripts help answer the questions that typically matter most in a phishing infrastructure investigation:
+The investigation examined domain registration records, DNS infrastructure, hosting providers, certificate history and related phishing websites. It also traced technical overlaps between websites targeting motorists in Nigeria, Poland and South Africa.
 
-- **Who registered it, and when?** (`whois_check.sh`)
-- **Where does it actually point, right now, and has that changed?** (`dns_check.sh`)
-- **When did it get a security certificate, and is that consistent with other domains in the same campaign?** (`cert_history.sh`)
-- **Who really owns the server behind it — and is that server shared with other scam domains?** (`hosting_lookup.sh`)
-- **What does the page actually look like and contain, without visiting it directly in a browser?** (`urlscan_submit.sh`, `urlscan_result.sh`)
-- **Is the infrastructure stable, or does it change over time (a sign of evasion)?** (`monitor.sh`)
+The scripts in this repository were developed and used during the investigation. They are provided as practical examples of how publicly available technical information can support digital investigations.
 
-## Scope and ethics — read this before using these scripts
+## What the scripts do
 
-These tools are built for **passive, read-only reconnaissance only**:
+The scripts help examine different parts of a suspicious website's infrastructure:
 
-- They query public registries, public DNS resolvers, public certificate transparency logs, and a sandboxed third-party scanning service (urlscan.io).
-- **None of these scripts submit credentials, payment information, or any form data to a suspected phishing site.** Never modify them to do so.
-- **None of these scripts attempt to access, query, or exfiltrate data from a scam's backend systems** (databases, admin panels, etc.) beyond confirming whether a public-facing endpoint exists and is reachable. If you find a live backend (e.g., an exposed database API), report it to the hosting provider's abuse team — do not query it further.
-- Investigating a domain is not authorization to interact with it beyond observation. Submitting real personal or financial information to a suspected phishing page, even "to see what happens," is not something this toolkit supports or condones.
-- If your investigation surfaces a lead pointing toward a specific individual, treat it with real caution. A technical artifact (a contact link, a name in a footer, a reused template) is not proof of involvement. Seek comment from anyone you plan to name, document their response (or lack of one) fairly, and when evidence is inconclusive, hand the lead to law enforcement rather than publishing an accusation.
-- Report confirmed malicious infrastructure to the relevant abuse contacts (see `hosting_lookup.sh` output) rather than only documenting it.
+| Script | Purpose |
+|---|---|
+| `whois_check.sh` | Retrieves domain registration information, including available registrar and registration dates. |
+| `dns_check.sh` | Checks DNS records and resolves domain names to their associated infrastructure. |
+| `cert_history.sh` | Examines certificate transparency records and certificate history. |
+| `hosting_lookup.sh` | Looks up IP address and hosting information to help identify infrastructure overlaps. |
+| `urlscan_submit.sh` | Submits a URL to urlscan.io for a remote scan. |
+| `urlscan_result.sh` | Retrieves the results of a urlscan.io submission. |
+| `monitor.sh` | Monitors changes in selected domain infrastructure over time. |
 
-## Repository layout
+These scripts collect technical information from public sources. They do not independently establish who operates a website or prove that two websites are controlled by the same person.
 
-```
+## Repository structure
+
+```text
 .
 ├── README.md
 ├── LICENSE
-├── scripts/                  reusable, parameterized tools (take a domain or IP as an argument)
+├── .gitignore
+├── scripts/
 │   ├── whois_check.sh
 │   ├── dns_check.sh
 │   ├── cert_history.sh
@@ -39,50 +40,120 @@ These tools are built for **passive, read-only reconnaissance only**:
 │   ├── urlscan_result.sh
 │   └── monitor.sh
 ├── examples/
-│   └── domains.example.txt   sample input file for monitor.sh
+│   └── domains.example.txt
 └── docs/
-    └── command-log.md        every command used in the original investigation, in order,
-                              with findings and a table of mistakes and their fixes
+    └── command-log.md
 ```
 
 ## Documentation
 
-- **[`docs/command-log.md`](docs/command-log.md)** is the full record of the investigation this toolkit came from: each command in the order it was run, what it found, and an 18-row table of the ways commands failed silently (empty API keys, gzip responses saved without decompression, `jq` turning failed requests into `null`) and how each was fixed. Read its Section 11 before adapting any of these scripts to a new case.
-- Identifying details of an unresolved lead (a phone number and two third-party websites) and a live backend's project ID are replaced with placeholders in the log on purpose. Do the same in your own write-ups unless you have strong corroboration and have given the person a chance to respond.
+**`docs/command-log.md`**
+
+This document records the commands used during the original investigation, in the order they were run, alongside their outputs, findings and troubleshooting notes.
+
+It also includes an 18-row table documenting errors encountered during the investigation and how they were resolved. These include empty API keys, compressed responses that were not decompressed and failed requests that produced misleading `jq` output.
+
+Read Section 11 before adapting the scripts to another investigation.
+
+Some identifying details relating to an unresolved lead, including a phone number and two third-party websites, have been replaced with placeholders. A live backend project ID has also been redacted.
 
 ## Requirements
 
-- `dig` (DNS lookups)
-- `whois`
-- `curl` and `jq`
-- A free [urlscan.io](https://urlscan.io) account and API key, for the `urlscan_*.sh` scripts only
-- Optionally, `cron`, for `monitor.sh`
+The scripts require:
+
+- `dig` for DNS lookups.
+- `whois` for domain registration information.
+- `curl` for HTTP requests.
+- `jq` for processing JSON responses.
+- A free [urlscan.io](https://urlscan.io) account and API key for the `urlscan_*.sh` scripts.
+- Optionally, `cron` for scheduled monitoring with `monitor.sh`.
 
 ## Quick start
 
+Make the scripts executable:
+
 ```bash
 chmod +x scripts/*.sh
+```
 
+Run individual checks:
+
+```bash
 ./scripts/whois_check.sh suspicious-domain.com
-./scripts/dns_check.sh suspicious-domain.com
-./scripts/cert_history.sh suspicious-domain.com
-./scripts/hosting_lookup.sh 192.0.2.1   # IP address, not domain
 
-export URLSCAN_KEY="your-key-here"      # keep this out of version control and chat logs
+./scripts/dns_check.sh suspicious-domain.com
+
+./scripts/cert_history.sh suspicious-domain.com
+
+./scripts/hosting_lookup.sh 192.0.2.1
+```
+
+The hosting lookup script expects an IP address, not a domain name.
+
+For urlscan.io, first set your API key as an environment variable:
+
+```bash
+export URLSCAN_KEY="your-key-here"
+```
+
+Then submit a URL for scanning:
+
+```bash
 ./scripts/urlscan_submit.sh https://suspicious-domain.com/
+```
+
+Retrieve the scan results using the UUID returned by the submission:
+
+```bash
 ./scripts/urlscan_result.sh <uuid-returned-above>
 ```
 
-## A note on API keys
+## API key security
 
-**Never commit an API key to this repository, and never paste one into a chat log, issue, or commit message.** If a key is ever exposed, rotate it immediately — treat it as compromised the moment it's visible anywhere outside your own terminal, regardless of whether it was actually misused. Every script here reads its key from an environment variable (`URLSCAN_KEY`) for exactly this reason.
+**Never commit an API key to this repository or paste one into a chat, issue or commit message.**
 
-## Methodology notes from the original investigation
+If a key is exposed, rotate it immediately and treat it as compromised.
 
-A few hard-won lessons, worth keeping in mind when adapting these scripts to a new case:
+The urlscan scripts read the API key from the `URLSCAN_KEY` environment variable. This avoids hardcoding credentials in the scripts.
 
-- **Query multiple DNS resolvers**, not just one — a domain under active evasion can return different answers depending on which resolver you ask, and this is itself a useful signal.
-- **Decompress urlscan.io's DOM responses** before grepping them (`curl --compressed`); otherwise you'll silently grep binary data and get false "no matches found" results.
-- **Check HTTP status codes and raw response bodies**, not just piped `jq` output — a failed request often still produces valid-looking (but empty) JSON when piped through a `jq` filter, masking the failure.
-- **A shared IP address is not permanent evidence** — infrastructure gets reassigned, domains get moved to new hosts after takedown action, and a snapshot of "shared IP" should be timestamped and re-verified, not treated as a static fact.
-- **Searching a scan index by page title** can surface a much larger, older campaign than the one you started investigating. Always check whether a suspicious domain is a fresh build or a reskinned, pre-existing kit.
+## Methodology notes
+
+The original investigation produced several practical lessons worth considering when using these scripts:
+
+- **Query multiple DNS resolvers.** A domain under active evasion may return different results depending on the resolver. Differences can provide useful investigative leads.
+- **Decompress urlscan.io DOM responses.** Use `curl --compressed` before searching or extracting information from responses. Otherwise, compressed data may be mistaken for missing content.
+- **Check HTTP status codes and raw response bodies.** A failed request can produce output that looks like valid JSON when passed through `jq`, potentially concealing the failure.
+- **Treat shared IP addresses cautiously.** Hosting infrastructure can be reassigned or changed. Record when an observation was made and verify it again before relying on it.
+- **Investigate the history of scanned pages.** Searching a scan index by page title can reveal older campaigns or reused phishing templates. Establish whether a website is a new build or a reworked version of an existing one.
+
+## Scope and ethical considerations
+
+These scripts are intended for passive, read-only reconnaissance using publicly available information.
+
+They query public registries, DNS resolvers, certificate transparency records and urlscan.io.
+
+They are not designed to:
+
+- Submit credentials, payment information or personal information to suspected phishing websites.
+- Access or extract information from private databases or backend systems.
+- Bypass authentication or security controls.
+- Establish the identity of a website operator solely from technical infrastructure.
+
+Technical overlaps such as shared IP addresses, hosting providers, registrars or website templates should be treated as investigative leads, not conclusive proof of common ownership or control.
+
+Where evidence points towards an identifiable individual or organisation, further corroboration and a fair opportunity to respond are essential before making an allegation.
+
+## Disclaimer
+
+This repository is published for investigative, educational and research purposes. The scripts are provided as they were developed for the investigation and may require modification for other environments or cases.
+
+Users are responsible for ensuring that their use of these tools complies with applicable laws, service terms and ethical standards.
+
+## Author
+
+**Olayinka Shehu**
+
+Investigative journalist and digital researcher working across OSINT, cyber-enabled crime, disinformation and data journalism.
+
+- Portfolio: https://yinkawrite.github.io
+- GitHub: https://github.com/Yinkawrite
