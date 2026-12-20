@@ -1,0 +1,7 @@
+# Never commit API keys or local case data
+.env
+*.key
+URLSCAN_KEY*
+05-recon/
+*_dom.html
+*.zip

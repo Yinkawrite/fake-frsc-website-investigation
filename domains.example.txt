@@ -1,0 +1,4 @@
+# One hostname per line. Blank lines and lines starting with # are skipped by monitor.sh.
+# Replace these with the domains from your own investigation.
+suspicious-domain.example
+www.suspicious-domain.example
